@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bounce — Spend Less. Live More.</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0B0818;
+    --surface: #130F26;
+    --surface2: #1C1636;
+    --border: #2A2450;
+    --primary: #6C5CE7;
+    --primary-light: #A29BFE;
+    --primary-dark: #4834D4;
+    --mint: #00CEC9;
+    --green: #00B894;
+    --amber: #FDCB6E;
+    --red: #E17055;
+    --text: #FFFFFF;
+    --text-soft: #A0A8CC;
+    --text-dim: #5A6080;
+    --card-grad: linear-gradient(135deg, #6C5CE7 0%, #A29BFE 50%, #00CEC9 100%);
+  }
+
+  body {
+    background: #1a1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 50px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 100px rgba(108,92,231,0.4), 0 0 0 1px rgba(255,255,255,0.1), inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  /* Notch */
+  .notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 34px;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  /* Status bar */
+  .status-bar {
+    height: 50px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    position: relative;
+    z-index: 50;
+  }
+  .status-bar .time { font-size: 15px; font-weight: 700; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons svg { width: 16px; height: 16px; fill: white; }
+
+  /* Screen container */
+  .screens {
+    height: calc(844px - 50px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    opacity: 0;
+    transform: translateX(30px);
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    padding-bottom: 90px;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  /* Nav */
+  .nav {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 84px;
+    background: rgba(19,15,38,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 10px 16px;
+    z-index: 50;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 5px;
+    border-radius: 12px;
+    transition: all 0.2s;
+    color: var(--text-dim);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .nav-item svg { width: 20px; height: 20px; transition: all 0.2s; }
+  .nav-item.active { color: var(--primary-light); }
+  .nav-item.active svg { filter: drop-shadow(0 0 6px rgba(162,155,254,0.8)); }
+  .nav-item:hover { background: rgba(108,92,231,0.1); }
+
+  /* ===== HOME SCREEN ===== */
+  .home-header {
+    padding: 20px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .home-greeting { font-size: 13px; color: var(--text-soft); font-weight: 500; }
+  .home-name { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 2px; }
+  .avatar {
+    width: 44px; height: 44px;
+    background: var(--card-grad);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: white;
+  }
+
+  .balance-card {
+    margin: 20px 24px 0;
+    background: var(--card-grad);
+    border-radius: 28px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .balance-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+  }
+  .balance-card::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: 20px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .balance-label { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .balance-amount { font-size: 44px; font-weight: 800; color: white; margin: 6px 0; letter-spacing: -1px; }
+  .balance-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px; color: white; font-weight: 600;
+  }
+  .balance-chip .dot { width: 6px; height: 6px; background: #00ff88; border-radius: 50%; box-shadow: 0 0 6px #00ff88; }
+
+  .spend-section {
+    margin: 24px 24px 0;
+  }
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .section-link { font-size: 13px; color: var(--primary-light); font-weight: 600; cursor: pointer; }
+
+  .spend-bar-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+  }
+  .spend-bar-row {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .spend-bar-label { font-size: 13px; color: var(--text-soft); }
+  .spend-bar-value { font-size: 13px; font-weight: 700; color: var(--text); }
+  .spend-bar-track {
+    height: 10px; background: var(--surface2); border-radius: 10px; overflow: hidden;
+  }
+  .spend-bar-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, var(--green), var(--amber));
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .spend-bar-fill.warn { background: linear-gradient(90deg, var(--amber), var(--red)); }
+  .spend-note { font-size: 11px; color: var(--text-dim); margin-top: 8px; }
+
+  .quick-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin: 16px 24px 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .stat-card:hover { border-color: var(--primary); }
+  .stat-icon { font-size: 22px; margin-bottom: 10px; }
+  .stat-value { font-size: 20px; font-weight: 800; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--text-soft); margin-top: 3px; font-weight: 500; }
+  .stat-change { font-size: 11px; margin-top: 6px; font-weight: 600; }
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+
+  .txn-list { margin: 24px 24px 0; }
+  .txn-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(42,36,80,0.5);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .txn-item:last-child { border-bottom: none; }
+  .txn-icon {
+    width: 44px; height: 44px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .txn-info { flex: 1; }
+  .txn-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .txn-date { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .txn-amount { font-size: 15px; font-weight: 700; }
+  .txn-amount.debit { color: var(--text); }
+  .txn-amount.credit { color: var(--green); }
+
+  /* ===== FUN CARD STYLES ===== */
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap');
+
+  .fun-card {
+    border-radius: 28px;
+    padding: 28px 26px;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1.586;
+    background: linear-gradient(135deg, #FF006E 0%, #FF6B00 35%, #FFBE00 65%, #00D4FF 100%);
+    box-shadow: 0 20px 60px rgba(255,0,110,0.5), 0 0 0 2px rgba(255,255,255,0.2);
+  }
+
+  /* Bubbly blobs */
+  .fun-card::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 50%;
+  }
+  .fun-card::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 180px; height: 180px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+  }
+  .fun-card-blob {
+    position: absolute;
+    top: 30px; left: 50%;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  .fun-card-brand {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 30px;
+    font-weight: 900;
+    color: white;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.2);
+    letter-spacing: -0.5px;
+    position: relative; z-index: 2;
+  }
+  .fun-card-chip {
+    width: 42px; height: 32px;
+    background: linear-gradient(135deg, #fff8d0, #d4a800);
+    border-radius: 8px;
+    margin: 18px 0 14px;
+    position: relative; z-index: 2;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+  .fun-card-chip::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1.5px solid rgba(0,0,0,0.15);
+    border-radius: 4px;
+  }
+  .fun-card-number {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 18px; font-weight: 900;
+    color: rgba(255,255,255,0.95);
+    letter-spacing: 4px;
+    position: relative; z-index: 2;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .fun-card-bottom {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-top: 14px; position: relative; z-index: 2;
+  }
+  .fun-card-name {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 14px; font-weight: 900;
+    color: white; letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .fun-card-expiry-label { font-size: 9px; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 0.5px; }
+  .fun-card-expiry {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 14px; font-weight: 900; color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .fun-card-mc {
+    position: absolute; top: 20px; right: 20px;
+    display: flex; z-index: 2;
+  }
+  .fun-card-mc span {
+    width: 28px; height: 28px; border-radius: 50%;
+    opacity: 0.9;
+  }
+  .fun-card-mc span:first-child { background: #FF6B00; margin-right: -10px; }
+  .fun-card-mc span:last-child { background: #FFBE00; }
+
+  /* Emoji decorations on card */
+  .fun-card-emoji {
+    position: absolute;
+    font-size: 32px;
+    opacity: 0.25;
+    z-index: 1;
+    transform: rotate(-15deg);
+    bottom: 20px; right: 20px;
+  }
+
+  /* ===== CARD SCREEN ===== */
+  .card-screen-pad { padding: 20px 24px 0; }
+  .screen-title-row {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;
+  }
+  .screen-title { font-size: 24px; font-weight: 800; color: var(--text); }
+
+  .virtual-card {
+    background: var(--card-grad);
+    border-radius: 24px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1.586;
+  }
+  .virtual-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 160px; height: 160px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+  }
+  .card-brand { font-size: 22px; font-weight: 900; color: white; letter-spacing: -0.5px; }
+  .card-chip {
+    width: 38px; height: 28px;
+    background: linear-gradient(135deg, #f0c040, #c8930a);
+    border-radius: 6px;
+    margin: 20px 0 16px;
+    position: relative;
+  }
+  .card-chip::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 3px;
+  }
+  .card-number { font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.9); letter-spacing: 3px; }
+  .card-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; }
+  .card-name { font-size: 13px; font-weight: 700; color: white; letter-spacing: 1px; text-transform: uppercase; }
+  .card-expiry-label { font-size: 9px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.5px; }
+  .card-expiry { font-size: 13px; font-weight: 600; color: white; }
+
+  .card-badge {
+    background: rgba(0,0,0,0.35);
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.9);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    position: absolute;
+    top: 20px; right: 20px;
+  }
+
+  .card-restrictions {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-top: 20px;
+    border: 1px solid var(--border);
+  }
+  .restriction-title { font-size: 13px; font-weight: 700; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; }
+  .restriction-item {
+    display: flex; align-items: center; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid rgba(42,36,80,0.4);
+  }
+  .restriction-item:last-child { border-bottom: none; }
+  .restriction-icon { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .icon-green { background: rgba(0,184,148,0.15); }
+  .icon-red { background: rgba(225,112,85,0.15); }
+  .restriction-text { flex: 1; }
+  .restriction-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .restriction-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+  .badge-ok { background: rgba(0,184,148,0.2); color: var(--green); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 8px; }
+  .badge-block { background: rgba(225,112,85,0.2); color: var(--red); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 8px; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .toggle-info { display: flex; align-items: center; gap: 12px; }
+  .toggle-icon { font-size: 22px; }
+  .toggle-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .toggle-sub { font-size: 12px; color: var(--text-dim); }
+  .toggle {
+    width: 50px; height: 28px;
+    background: var(--border);
+    border-radius: 14px;
+    position: relative;
+    transition: background 0.25s;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--primary); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.25s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after { transform: translateX(22px); }
+
+  /* ===== TRANSACTIONS SCREEN ===== */
+  .txn-screen-pad { padding: 20px 24px 0; }
+  .search-bar {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .search-bar svg { width: 18px; height: 18px; fill: var(--text-dim); flex-shrink: 0; }
+  .search-bar input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 14px; flex: 1;
+    font-family: inherit;
+  }
+  .search-bar input::placeholder { color: var(--text-dim); }
+
+  .filter-row {
+    display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-pill {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    background: var(--surface);
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .filter-pill.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+  .txn-group-label {
+    font-size: 11px; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin: 20px 0 8px;
+  }
+
+  /* ===== CONTROLS SCREEN ===== */
+  .controls-pad { padding: 20px 24px 0; }
+
+  .limit-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .limit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .limit-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .limit-edit { font-size: 13px; color: var(--primary-light); font-weight: 600; cursor: pointer; }
+  .limit-bar-track { height: 12px; background: var(--surface2); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .limit-bar-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--primary), var(--mint)); }
+  .limit-values { display: flex; justify-content: space-between; }
+  .limit-spent { font-size: 18px; font-weight: 800; color: var(--text); }
+  .limit-total { font-size: 13px; color: var(--text-soft); font-weight: 500; margin-top: 3px; }
+
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cat-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .cat-card.blocked { border-color: rgba(225,112,85,0.4); background: rgba(225,112,85,0.06); }
+  .cat-card.blocked::after {
+    content: '🚫';
+    position: absolute;
+    top: 10px; right: 10px;
+    font-size: 14px;
+  }
+  .cat-emoji { font-size: 26px; margin-bottom: 8px; }
+  .cat-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .cat-amount { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+
+  .cool-down {
+    background: linear-gradient(135deg, rgba(108,92,231,0.2), rgba(0,206,201,0.1));
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid rgba(108,92,231,0.3);
+    margin-bottom: 12px;
+  }
+  .cool-down-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .cool-down-sub { font-size: 12px; color: var(--text-soft); margin-bottom: 14px; }
+  .cool-down-options { display: flex; gap: 8px; }
+  .cool-opt {
+    flex: 1; padding: 10px; background: var(--surface2); border-radius: 12px;
+    text-align: center; font-size: 13px; font-weight: 600; color: var(--text-soft);
+    cursor: pointer; border: 1px solid var(--border); transition: all 0.2s;
+  }
+  .cool-opt.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+  /* ===== INSIGHTS SCREEN ===== */
+  .insights-pad { padding: 20px 24px 0; }
+
+  .streak-card {
+    background: linear-gradient(135deg, #6C5CE7, #A29BFE);
+    border-radius: 24px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .streak-card::before {
+    content: '🔥';
+    position: absolute;
+    right: 24px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 60px;
+    opacity: 0.3;
+  }
+  .streak-label { font-size: 12px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .streak-num { font-size: 52px; font-weight: 900; color: white; line-height: 1; margin: 4px 0; }
+  .streak-sub { font-size: 14px; color: rgba(255,255,255,0.8); font-weight: 500; }
+
+  .weekly-chart {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .chart-bars {
+    display: flex; align-items: flex-end; gap: 8px; height: 100px; margin: 16px 0 8px;
+  }
+  .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .chart-bar {
+    width: 100%; border-radius: 6px 6px 0 0;
+    background: var(--surface2);
+    transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 4px;
+  }
+  .chart-bar.today { background: linear-gradient(180deg, var(--primary-light), var(--primary)); }
+  .chart-day { font-size: 10px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; }
+  .chart-legend { display: flex; justify-content: space-between; }
+  .chart-legend span { font-size: 11px; color: var(--text-dim); }
+
+  .bounce-moments {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .moment-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(42,36,80,0.4);
+  }
+  .moment-item:last-child { border-bottom: none; }
+  .moment-icon { font-size: 24px; }
+  .moment-text { flex: 1; font-size: 13px; color: var(--text-soft); line-height: 1.4; }
+  .moment-text strong { color: var(--text); }
+  .moment-amount { font-size: 13px; font-weight: 700; color: var(--green); }
+
+  /* Splash screen */
+  #splash {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  #splash.hide { opacity: 0; pointer-events: none; transform: scale(1.05); }
+  .splash-logo {
+    width: 90px; height: 90px;
+    background: var(--card-grad);
+    border-radius: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    box-shadow: 0 20px 60px rgba(108,92,231,0.5);
+    margin-bottom: 24px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 20px 60px rgba(108,92,231,0.5); }
+    50% { box-shadow: 0 20px 80px rgba(108,92,231,0.8); }
+  }
+  .splash-brand { font-size: 42px; font-weight: 900; color: white; letter-spacing: -1px; }
+  .splash-tagline { font-size: 16px; color: var(--text-soft); margin-top: 8px; font-weight: 500; }
+  .splash-btn {
+    margin-top: 60px;
+    background: var(--card-grad);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 18px 60px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 10px 40px rgba(108,92,231,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .splash-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 50px rgba(108,92,231,0.5); }
+  .splash-sub { font-size: 12px; color: var(--text-dim); margin-top: 16px; }
+
+  /* ===== PRICING SCREEN ===== */
+  .pricing-pad { padding: 20px 24px 0; }
+
+  .plan-toggle {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 16px;
+    padding: 4px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .plan-toggle-opt {
+    flex: 1; text-align: center; padding: 10px;
+    font-size: 13px; font-weight: 700; color: var(--text-soft);
+    border-radius: 12px; cursor: pointer; transition: all 0.2s;
+    position: relative;
+  }
+  .plan-toggle-opt.active { background: var(--primary); color: white; }
+  .plan-toggle-opt .save-badge {
+    position: absolute; top: -8px; right: 4px;
+    background: var(--green); color: white;
+    font-size: 9px; font-weight: 800;
+    padding: 2px 6px; border-radius: 8px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .tier-card {
+    border-radius: 24px;
+    padding: 24px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .tier-card.featured {
+    background: linear-gradient(135deg, rgba(108,92,231,0.25), rgba(0,206,201,0.1));
+    border-color: var(--primary);
+    box-shadow: 0 0 30px rgba(108,92,231,0.2);
+  }
+  .tier-card.featured::before {
+    content: '⭐ Most popular';
+    position: absolute; top: 16px; right: 16px;
+    background: var(--primary); color: white;
+    font-size: 10px; font-weight: 800;
+    padding: 4px 10px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .tier-name { font-size: 13px; font-weight: 700; color: var(--text-soft); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .tier-price { display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px; }
+  .tier-price-amount { font-size: 40px; font-weight: 900; color: var(--text); letter-spacing: -1px; }
+  .tier-price-period { font-size: 14px; color: var(--text-soft); font-weight: 500; }
+  .tier-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 18px; }
+
+  .tier-features { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .tier-feature {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13px; color: var(--text-soft); line-height: 1.4;
+  }
+  .tier-feature .tick { color: var(--green); font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .tier-feature .cross { color: var(--text-dim); font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .tier-feature strong { color: var(--text); }
+
+  .tier-btn {
+    width: 100%; padding: 16px;
+    border-radius: 16px; border: none;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: all 0.2s;
+  }
+  .tier-btn.primary {
+    background: linear-gradient(135deg, var(--primary), var(--mint));
+    color: white;
+    box-shadow: 0 8px 24px rgba(108,92,231,0.35);
+  }
+  .tier-btn.secondary {
+    background: var(--surface2);
+    color: var(--text-soft);
+    border: 1px solid var(--border);
+  }
+  .tier-btn:hover { transform: translateY(-1px); }
+
+  .pricing-note {
+    text-align: center;
+    font-size: 11px; color: var(--text-dim);
+    margin-top: 4px; line-height: 1.6;
+  }
+
+  /* ===== REFERRAL SCREEN ===== */
+  .referral-pad { padding: 20px 24px 0; }
+
+  .referral-hero {
+    background: linear-gradient(135deg, #FF006E, #FF6B00, #FFBE00);
+    border-radius: 24px;
+    padding: 28px 24px;
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .referral-hero::before {
+    content: '🎁';
+    position: absolute;
+    font-size: 120px;
+    opacity: 0.12;
+    right: -20px; top: -20px;
+  }
+  .referral-hero-emoji { font-size: 40px; margin-bottom: 10px; }
+  .referral-hero-title {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 26px; font-weight: 900; color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-bottom: 6px;
+  }
+  .referral-hero-sub { font-size: 14px; color: rgba(255,255,255,0.85); line-height: 1.5; }
+
+  .referral-code-box {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .referral-code-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 10px; }
+  .referral-code {
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 32px; font-weight: 900;
+    background: linear-gradient(135deg, #FF006E, #FF6B00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+    margin-bottom: 14px;
+  }
+  .copy-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-soft); border-radius: 12px;
+    padding: 10px 24px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: #FF006E; color: white; }
+  .copy-btn.copied { background: rgba(0,184,148,0.15); border-color: var(--green); color: var(--green); }
+
+  .share-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .share-btn {
+    padding: 14px; border-radius: 16px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit; text-align: center; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .share-btn:hover { border-color: var(--primary); }
+
+  .referral-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .ref-stat {
+    background: var(--surface);
+    border-radius: 16px; padding: 14px 10px;
+    text-align: center; border: 1px solid var(--border);
+  }
+  .ref-stat-num { font-size: 24px; font-weight: 900; color: var(--text); }
+  .ref-stat-label { font-size: 10px; color: var(--text-dim); margin-top: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .referral-tiers {
+    background: var(--surface);
+    border-radius: 20px; padding: 18px 20px;
+    border: 1px solid var(--border);
+  }
+  .ref-tier-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid rgba(42,36,80,0.4);
+  }
+  .ref-tier-row:last-child { border-bottom: none; }
+  .ref-tier-emoji { font-size: 24px; }
+  .ref-tier-info { flex: 1; }
+  .ref-tier-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .ref-tier-req { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .ref-tier-reward { font-size: 13px; font-weight: 700; color: var(--green); }
+  .ref-tier-badge {
+    background: rgba(0,184,148,0.15); color: var(--green);
+    font-size: 10px; font-weight: 800; padding: 3px 8px;
+    border-radius: 8px; text-transform: uppercase;
+  }
+  .ref-tier-badge.locked { background: rgba(90,96,128,0.2); color: var(--text-dim); }
+
+  /* Misc helpers */
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt16 { margin-top: 16px; }
+  .mt20 { margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24"><path d="M1.5 8.5a13 13 0 0121 0M5 12a10 10 0 0114 0M8.5 15.5a6 6 0 017 0M12 19h.01" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2" fill="none" stroke="white" stroke-width="1.5"/><path d="M20 10v4" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="4" y="9" width="10" height="6" rx="1" fill="white"/></svg>
+    </div>
+  </div>
+
+  <!-- Splash -->
+  <div id="splash">
+    <div class="splash-logo">💳</div>
+    <div class="splash-brand">bounce</div>
+    <div class="splash-tagline">Spend less. Live more.</div>
+    <button class="splash-btn" onclick="hideSplash()">Get started</button>
+    <div class="splash-sub">Prepaid · Chip &amp; Pin only · No online spending</div>
+  </div>
+
+  <!-- Screens -->
+  <div class="screens">
+
+    <!-- HOME -->
+    <div class="screen active" id="s-home">
+      <div class="home-header">
+        <div>
+          <div class="home-greeting">Good morning</div>
+          <div class="home-name">Jack 👋</div>
+        </div>
+        <div class="avatar">J</div>
+      </div>
+
+      <div class="balance-card">
+        <div class="balance-label">Available balance</div>
+        <div class="balance-amount">£247.50</div>
+        <div class="balance-chip"><span class="dot"></span> Chip &amp; Pin only</div>
+      </div>
+
+      <div class="spend-section">
+        <div class="section-header">
+          <div class="section-title">This week's spending</div>
+          <div class="section-link" onclick="showScreen('controls')">Set limits →</div>
+        </div>
+        <div class="spend-bar-card">
+          <div class="spend-bar-row">
+            <span class="spend-bar-label">£62.40 spent</span>
+            <span class="spend-bar-value">£100 limit</span>
+          </div>
+          <div class="spend-bar-track">
+            <div class="spend-bar-fill" style="width: 62.4%"></div>
+          </div>
+          <div class="spend-note">£37.60 left this week · resets Sunday</div>
+        </div>
+      </div>
+
+      <div class="quick-stats">
+        <div class="stat-card" onclick="showScreen('insights')">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value">7 days</div>
+          <div class="stat-label">No impulse buys</div>
+          <div class="stat-change up">↑ Personal best!</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-value">£89.20</div>
+          <div class="stat-label">Saved this month</div>
+          <div class="stat-change up">↑ vs last month</div>
+        </div>
+      </div>
+
+      <div class="txn-list">
+        <div class="section-header" style="margin-top:24px;">
+          <div class="section-title">Recent transactions</div>
+          <div class="section-link" onclick="showScreen('transactions')">See all →</div>
+        </div>
+
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(253,203,110,0.15)">🛒</div>
+          <div class="txn-info">
+            <div class="txn-name">Tesco Express</div>
+            <div class="txn-date">Today · 08:22</div>
+          </div>
+          <div class="txn-amount debit">−£12.40</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(0,184,148,0.15)">☕</div>
+          <div class="txn-info">
+            <div class="txn-name">Pret A Manger</div>
+            <div class="txn-date">Today · 07:15</div>
+          </div>
+          <div class="txn-amount debit">−£4.80</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(108,92,231,0.15)">💸</div>
+          <div class="txn-info">
+            <div class="txn-name">Top up</div>
+            <div class="txn-date">Yesterday · 18:30</div>
+          </div>
+          <div class="txn-amount credit">+£50.00</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(225,112,85,0.15)">🍕</div>
+          <div class="txn-info">
+            <div class="txn-name">Domino's Pizza</div>
+            <div class="txn-date">Yesterday · 20:45</div>
+          </div>
+          <div class="txn-amount debit">−£18.99</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD -->
+    <div class="screen" id="s-card">
+      <div class="card-screen-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">My Card</div>
+        </div>
+
+        <div class="fun-card">
+          <div class="fun-card-blob"></div>
+          <div class="fun-card-emoji">💳</div>
+          <div class="fun-card-mc"><span></span><span></span></div>
+          <div class="fun-card-brand">bounce 🎉</div>
+          <div class="fun-card-chip"></div>
+          <div class="fun-card-number">•••• •••• •••• 4827</div>
+          <div class="fun-card-bottom">
+            <div>
+              <div class="fun-card-name">Jack Taberer</div>
+            </div>
+            <div style="text-align:right">
+              <div class="fun-card-expiry-label">Expires</div>
+              <div class="fun-card-expiry">09/28</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,0,110,0.1);border:1px solid rgba(255,0,110,0.3);border-radius:16px;padding:12px 16px;margin-top:14px;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px">✨</span>
+          <div style="font-size:12px;color:var(--text-soft);line-height:1.5">Limited edition <strong style="color:white">Candy Burst</strong> design. People will ask about this — send them your referral link! <span style="color:#FF006E;font-weight:700;cursor:pointer" onclick="showScreen('referral')">Share now →</span></div>
+        </div>
+
+        <div class="card-restrictions mt20">
+          <div class="restriction-title">Card capabilities</div>
+          <div class="restriction-item">
+            <div class="restriction-icon icon-green">✅</div>
+            <div class="restriction-text">
+              <div class="restriction-name">Chip &amp; Pin</div>
+              <div class="restriction-sub">Works at all physical terminals</div>
+            </div>
+            <span class="badge-ok">Enabled</span>
+          </div>
+          <div class="restriction-item">
+            <div class="restriction-icon icon-red">🚫</div>
+            <div class="restriction-text">
+              <div class="restriction-name">Online payments</div>
+              <div class="restriction-sub">Blocked — no e-commerce, ever</div>
+            </div>
+            <span class="badge-block">Blocked</span>
+          </div>
+          <div class="restriction-item">
+            <div class="restriction-icon icon-red">🚫</div>
+            <div class="restriction-text">
+              <div class="restriction-name">Contactless</div>
+              <div class="restriction-sub">Pin required for every purchase</div>
+            </div>
+            <span class="badge-block">Off</span>
+          </div>
+          <div class="restriction-item">
+            <div class="restriction-icon icon-green">✅</div>
+            <div class="restriction-text">
+              <div class="restriction-name">ATM withdrawals</div>
+              <div class="restriction-sub">Up to £50/day limit</div>
+            </div>
+            <span class="badge-ok">Enabled</span>
+          </div>
+        </div>
+
+        <div class="toggle-row mt12" onclick="this.querySelector('.toggle').classList.toggle('on')">
+          <div class="toggle-info">
+            <div class="toggle-icon">🔒</div>
+            <div>
+              <div class="toggle-name">Freeze card</div>
+              <div class="toggle-sub">Instantly block all transactions</div>
+            </div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+
+        <div class="toggle-row" onclick="this.querySelector('.toggle').classList.toggle('on')">
+          <div class="toggle-info">
+            <div class="toggle-icon">📍</div>
+            <div>
+              <div class="toggle-name">Location lock</div>
+              <div class="toggle-sub">Only works within 50m of you</div>
+            </div>
+          </div>
+          <div class="toggle on"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="screen" id="s-transactions">
+      <div class="txn-screen-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">Transactions</div>
+        </div>
+
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 111 11a6 6 0 0116 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+          <input type="text" placeholder="Search transactions…">
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-pill active">All</div>
+          <div class="filter-pill">Food</div>
+          <div class="filter-pill">Transport</div>
+          <div class="filter-pill">Shopping</div>
+          <div class="filter-pill">Top ups</div>
+        </div>
+
+        <div class="txn-group-label">Today</div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(253,203,110,0.15)">🛒</div>
+          <div class="txn-info"><div class="txn-name">Tesco Express</div><div class="txn-date">08:22 · Groceries</div></div>
+          <div class="txn-amount debit">−£12.40</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(0,184,148,0.15)">☕</div>
+          <div class="txn-info"><div class="txn-name">Pret A Manger</div><div class="txn-date">07:15 · Coffee</div></div>
+          <div class="txn-amount debit">−£4.80</div>
+        </div>
+
+        <div class="txn-group-label">Yesterday</div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(108,92,231,0.15)">💸</div>
+          <div class="txn-info"><div class="txn-name">Top up</div><div class="txn-date">18:30 · Added funds</div></div>
+          <div class="txn-amount credit">+£50.00</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(225,112,85,0.15)">🍕</div>
+          <div class="txn-info"><div class="txn-name">Domino's Pizza</div><div class="txn-date">20:45 · Takeaway</div></div>
+          <div class="txn-amount debit">−£18.99</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(162,155,254,0.15)">🚇</div>
+          <div class="txn-info"><div class="txn-name">Transport for London</div><div class="txn-date">09:10 · Transport</div></div>
+          <div class="txn-amount debit">−£2.80</div>
+        </div>
+
+        <div class="txn-group-label">Monday 20 Jun</div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(0,206,201,0.15)">🥗</div>
+          <div class="txn-info"><div class="txn-name">Itsu</div><div class="txn-date">13:05 · Lunch</div></div>
+          <div class="txn-amount debit">−£8.95</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(253,203,110,0.15)">⛽</div>
+          <div class="txn-info"><div class="txn-name">Shell Garage</div><div class="txn-date">17:50 · Petrol</div></div>
+          <div class="txn-amount debit">−£45.00</div>
+        </div>
+        <div class="txn-item">
+          <div class="txn-icon" style="background:rgba(225,112,85,0.15)">🛍️</div>
+          <div class="txn-info"><div class="txn-name">Primark (declined)</div><div class="txn-date">14:30 · Limit reached</div></div>
+          <div class="txn-amount" style="color:var(--text-dim)">−£0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="screen" id="s-controls">
+      <div class="controls-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">Spend Controls</div>
+        </div>
+
+        <div class="limit-card">
+          <div class="limit-header">
+            <div class="limit-title">Daily limit</div>
+            <div class="limit-edit">Edit</div>
+          </div>
+          <div class="limit-bar-track">
+            <div class="limit-bar-fill" style="width: 45%"></div>
+          </div>
+          <div class="limit-values">
+            <div><div class="limit-spent">£22.50</div><div class="limit-total">spent today</div></div>
+            <div style="text-align:right"><div class="limit-spent">£50</div><div class="limit-total">limit</div></div>
+          </div>
+        </div>
+
+        <div class="limit-card">
+          <div class="limit-header">
+            <div class="limit-title">Weekly limit</div>
+            <div class="limit-edit">Edit</div>
+          </div>
+          <div class="limit-bar-track">
+            <div class="limit-bar-fill" style="width: 62%"></div>
+          </div>
+          <div class="limit-values">
+            <div><div class="limit-spent">£62.40</div><div class="limit-total">spent this week</div></div>
+            <div style="text-align:right"><div class="limit-spent">£100</div><div class="limit-total">limit</div></div>
+          </div>
+        </div>
+
+        <div class="cool-down mt16">
+          <div class="cool-down-title">⏱️ Cool-down period</div>
+          <div class="cool-down-sub">Add a delay before large purchases go through — gives you time to think twice.</div>
+          <div class="cool-down-options">
+            <div class="cool-opt">None</div>
+            <div class="cool-opt active">5 min</div>
+            <div class="cool-opt">30 min</div>
+            <div class="cool-opt">1 hour</div>
+          </div>
+        </div>
+
+        <div class="section-header mt16">
+          <div class="section-title">Category blocks</div>
+          <div class="section-link">Manage</div>
+        </div>
+
+        <div class="cat-grid">
+          <div class="cat-card blocked">
+            <div class="cat-emoji">🎰</div>
+            <div class="cat-name">Gambling</div>
+            <div class="cat-amount">Always blocked</div>
+          </div>
+          <div class="cat-card blocked">
+            <div class="cat-emoji">🛍️</div>
+            <div class="cat-name">Clothing</div>
+            <div class="cat-amount">You blocked this</div>
+          </div>
+          <div class="cat-card">
+            <div class="cat-emoji">🛒</div>
+            <div class="cat-name">Groceries</div>
+            <div class="cat-amount">£34.20 this week</div>
+          </div>
+          <div class="cat-card">
+            <div class="cat-emoji">🍔</div>
+            <div class="cat-name">Takeaways</div>
+            <div class="cat-amount">£18.99 this week</div>
+          </div>
+          <div class="cat-card blocked">
+            <div class="cat-emoji">🍺</div>
+            <div class="cat-name">Bars &amp; Pubs</div>
+            <div class="cat-amount">You blocked this</div>
+          </div>
+          <div class="cat-card">
+            <div class="cat-emoji">⛽</div>
+            <div class="cat-name">Petrol</div>
+            <div class="cat-amount">£45.00 this week</div>
+          </div>
+        </div>
+
+        <div class="toggle-row mt12" onclick="this.querySelector('.toggle').classList.toggle('on')">
+          <div class="toggle-info">
+            <div class="toggle-icon">😬</div>
+            <div>
+              <div class="toggle-name">Shame notifications</div>
+              <div class="toggle-sub">Get a nudge each time you spend</div>
+            </div>
+          </div>
+          <div class="toggle on"></div>
+        </div>
+
+        <div class="toggle-row" onclick="this.querySelector('.toggle').classList.toggle('on')">
+          <div class="toggle-info">
+            <div class="toggle-icon">👥</div>
+            <div>
+              <div class="toggle-name">Accountability buddy</div>
+              <div class="toggle-sub">Weekly summary sent to a friend</div>
+            </div>
+          </div>
+          <div class="toggle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="screen" id="s-insights">
+      <div class="insights-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">Insights</div>
+        </div>
+
+        <div class="streak-card">
+          <div class="streak-label">Impulse-free streak</div>
+          <div class="streak-num">7</div>
+          <div class="streak-sub">days without an unplanned purchase</div>
+        </div>
+
+        <div class="weekly-chart">
+          <div class="section-header" style="margin-bottom:0">
+            <div class="section-title">Spending this week</div>
+            <div style="font-size:13px;color:var(--text-dim)">vs £100 limit</div>
+          </div>
+          <div class="chart-bars">
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:30px"></div>
+              <div class="chart-day">M</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:55px"></div>
+              <div class="chart-day">T</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:20px"></div>
+              <div class="chart-day">W</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:65px"></div>
+              <div class="chart-day">T</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:10px"></div>
+              <div class="chart-day">F</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar today" style="height:42px"></div>
+              <div class="chart-day" style="color:var(--primary-light)">Sa</div>
+            </div>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:4px"></div>
+              <div class="chart-day">Su</div>
+            </div>
+          </div>
+          <div class="chart-legend">
+            <span>Mon 17</span>
+            <span>Sun 23</span>
+          </div>
+        </div>
+
+        <div class="bounce-moments">
+          <div class="section-header" style="margin-bottom:14px">
+            <div class="section-title">✨ Bounce moments</div>
+          </div>
+          <div class="moment-item">
+            <div class="moment-icon">💪</div>
+            <div class="moment-text">You walked past <strong>Zara</strong> on Monday but didn't go in. Clothing is blocked.</div>
+            <div class="moment-amount">+£0</div>
+          </div>
+          <div class="moment-item">
+            <div class="moment-icon">🧠</div>
+            <div class="moment-text"><strong>Cool-down</strong> kicked in at Costa Coffee. You let it pass.</div>
+            <div class="moment-amount">Saved £6.50</div>
+          </div>
+          <div class="moment-item">
+            <div class="moment-icon">🚫</div>
+            <div class="moment-text"><strong>Daily limit</strong> protected you from a late-night Uber Eats run.</div>
+            <div class="moment-amount">Saved £24.00</div>
+          </div>
+          <div class="moment-item">
+            <div class="moment-icon">🎯</div>
+            <div class="moment-text">You tried to buy trainers online — <strong>blocked by design</strong>. Good.</div>
+            <div class="moment-amount">Saved £89.99</div>
+          </div>
+        </div>
+
+        <div class="stat-card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="stat-icon">💚</div>
+              <div class="stat-value" style="font-size:28px">£234.49</div>
+              <div class="stat-label">Total saved this month</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:40px">📈</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-soft);line-height:1.6">
+            If you keep this up, you'll save <strong style="color:var(--primary-light)">£2,813</strong> this year.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFERRAL -->
+    <div class="screen" id="s-referral">
+      <div class="referral-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">Refer a friend</div>
+        </div>
+
+        <div class="referral-hero">
+          <div class="referral-hero-emoji">🎁</div>
+          <div class="referral-hero-title">Share the bounce</div>
+          <div class="referral-hero-sub">You get <strong>1 month free Plus</strong> for every friend who signs up. They get <strong>£5 free credit</strong> on their card.</div>
+        </div>
+
+        <div class="referral-stats">
+          <div class="ref-stat">
+            <div class="ref-stat-num" style="color:var(--primary-light)">3</div>
+            <div class="ref-stat-label">Friends referred</div>
+          </div>
+          <div class="ref-stat">
+            <div class="ref-stat-num" style="color:var(--green)">3</div>
+            <div class="ref-stat-label">Free months earned</div>
+          </div>
+          <div class="ref-stat">
+            <div class="ref-stat-num" style="color:#FF006E">£15</div>
+            <div class="ref-stat-label">Given to friends</div>
+          </div>
+        </div>
+
+        <div class="referral-code-box">
+          <div class="referral-code-label">Your referral code</div>
+          <div class="referral-code">JACK47</div>
+          <button class="copy-btn" id="copyBtn" onclick="copyCode()">📋 Copy code</button>
+        </div>
+
+        <div class="share-btns">
+          <button class="share-btn">💬 WhatsApp</button>
+          <button class="share-btn">✉️ Email</button>
+          <button class="share-btn">📱 iMessage</button>
+          <button class="share-btn">🔗 Copy link</button>
+        </div>
+
+        <div class="referral-tiers">
+          <div class="section-header" style="margin-bottom:14px">
+            <div class="section-title">Reward tiers</div>
+          </div>
+          <div class="ref-tier-row">
+            <div class="ref-tier-emoji">⭐</div>
+            <div class="ref-tier-info">
+              <div class="ref-tier-name">Bouncer</div>
+              <div class="ref-tier-req">1–4 referrals</div>
+            </div>
+            <div class="ref-tier-reward">1 month free</div>
+            <div class="ref-tier-badge">Unlocked</div>
+          </div>
+          <div class="ref-tier-row">
+            <div class="ref-tier-emoji">🔥</div>
+            <div class="ref-tier-info">
+              <div class="ref-tier-name">Super Bouncer</div>
+              <div class="ref-tier-req">5–9 referrals · need 2 more</div>
+            </div>
+            <div class="ref-tier-reward">3 months free</div>
+            <div class="ref-tier-badge locked">Locked</div>
+          </div>
+          <div class="ref-tier-row">
+            <div class="ref-tier-emoji">🚀</div>
+            <div class="ref-tier-info">
+              <div class="ref-tier-name">Bounce Legend</div>
+              <div class="ref-tier-req">10+ referrals</div>
+            </div>
+            <div class="ref-tier-reward">Plus for life 🎉</div>
+            <div class="ref-tier-badge locked">Locked</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PRICING -->
+    <div class="screen" id="s-pricing">
+      <div class="pricing-pad">
+        <div class="screen-title-row">
+          <div class="screen-title">Choose your plan</div>
+        </div>
+
+        <div style="font-size:14px;color:var(--text-soft);margin-bottom:20px;line-height:1.5">
+          Upgrade for more powerful controls — because sometimes you need every tool to beat the habit.
+        </div>
+
+        <div class="plan-toggle" id="billingToggle">
+          <div class="plan-toggle-opt active" onclick="setBilling('monthly',this)">Monthly</div>
+          <div class="plan-toggle-opt" onclick="setBilling('annual',this)">
+            Annual
+            <span class="save-badge">Save 30%</span>
+          </div>
+        </div>
+
+        <!-- Free tier -->
+        <div class="tier-card">
+          <div class="tier-name">Bounce Free</div>
+          <div class="tier-price">
+            <div class="tier-price-amount">£0</div>
+            <div class="tier-price-period">/ month</div>
+          </div>
+          <div class="tier-sub">Get started, no commitment</div>
+          <div class="tier-features">
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Prepaid Mastercard</strong> — chip &amp; pin, no online</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>1 spending limit</strong> — weekly total</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>3 category blocks</strong></div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div>Basic transaction history</div></div>
+            <div class="tier-feature"><span class="cross">✗</span><div style="color:var(--text-dim)">Daily limits</div></div>
+            <div class="tier-feature"><span class="cross">✗</span><div style="color:var(--text-dim)">Cool-down periods</div></div>
+            <div class="tier-feature"><span class="cross">✗</span><div style="color:var(--text-dim)">Insights &amp; streak tracking</div></div>
+            <div class="tier-feature"><span class="cross">✗</span><div style="color:var(--text-dim)">Accountability buddy</div></div>
+          </div>
+          <button class="tier-btn secondary">Current plan</button>
+        </div>
+
+        <!-- Plus tier -->
+        <div class="tier-card featured">
+          <div class="tier-name">Bounce Plus</div>
+          <div class="tier-price">
+            <div class="tier-price-amount" id="plusPrice">£4.99</div>
+            <div class="tier-price-period">/ month</div>
+          </div>
+          <div class="tier-sub" id="plusSub">Billed monthly · cancel anytime</div>
+          <div class="tier-features">
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Everything in Free</strong></div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Unlimited</strong> category blocks</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Daily + weekly + monthly</strong> limits</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Cool-down periods</strong> — 5 min to 24 hours</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Full insights</strong> — streaks, trends, bounce moments</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Accountability buddy</strong> — share weekly reports</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Merchant-level blocks</strong> — ban specific shops</div></div>
+            <div class="tier-feature"><span class="tick">✓</span><div><strong>Priority support</strong></div></div>
+          </div>
+          <button class="tier-btn primary">Upgrade to Plus →</button>
+        </div>
+
+        <div class="pricing-note">
+          No credit checks. Cancel anytime. Your data is never sold.<br>
+          Bounce is FCA regulated · FSCS protected up to £85,000
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end screens -->
+
+  <!-- Bottom Nav -->
+  <div class="nav">
+    <div class="nav-item active" id="nav-home" onclick="showScreen('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      Home
+    </div>
+    <div class="nav-item" id="nav-card" onclick="showScreen('card')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Card
+    </div>
+    <div class="nav-item" id="nav-transactions" onclick="showScreen('transactions')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Activity
+    </div>
+    <div class="nav-item" id="nav-controls" onclick="showScreen('controls')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+      Controls
+    </div>
+    <div class="nav-item" id="nav-insights" onclick="showScreen('insights')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Insights
+    </div>
+    <div class="nav-item" id="nav-referral" onclick="showScreen('referral')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>
+      Refer
+    </div>
+    <div class="nav-item" id="nav-pricing" onclick="showScreen('pricing')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Plus
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const s = document.getElementById('s-' + name);
+  const n = document.getElementById('nav-' + name);
+  if (s) { s.classList.add('active'); s.scrollTop = 0; }
+  if (n) n.classList.add('active');
+}
+
+function hideSplash() {
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(() => document.getElementById('splash').remove(), 600);
+}
+
+// Filter pills
+document.querySelectorAll('.filter-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    pill.closest('.filter-row').querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+  });
+});
+
+// Cool-down options
+document.querySelectorAll('.cool-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    opt.closest('.cool-down-options').querySelectorAll('.cool-opt').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+  });
+});
+
+// Category card toggle
+document.querySelectorAll('.cat-card').forEach(card => {
+  if (!card.querySelector('.cat-amount').textContent.includes('Always')) {
+    card.addEventListener('click', () => card.classList.toggle('blocked'));
+  }
+});
+
+// Copy referral code
+function copyCode() {
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = '✅ Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = '📋 Copy code'; btn.classList.remove('copied'); }, 2000);
+}
+
+// Billing toggle
+function setBilling(mode, el) {
+  document.querySelectorAll('.plan-toggle-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  const priceEl = document.getElementById('plusPrice');
+  const subEl = document.getElementById('plusSub');
+  if (mode === 'annual') {
+    priceEl.textContent = '£3.49';
+    subEl.textContent = '£41.88 billed annually · save £18';
+  } else {
+    priceEl.textContent = '£4.99';
+    subEl.textContent = 'Billed monthly · cancel anytime';
+  }
+}
+</script>
+</body>
+</html>
